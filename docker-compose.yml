@@ -42,8 +42,8 @@ services:
     container_name: aigateway-postgres
     environment:
       POSTGRES_DB: aigateway
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: aigateway_password_dev
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
       POSTGRES_INITDB_ARGS: "-c max_connections=200 -c shared_buffers=256MB"
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -53,7 +53,7 @@ services:
     networks:
       - aigateway-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d aigateway"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d aigateway"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -62,7 +62,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: aigateway-redis
-    command: redis-server --appendonly yes --requirepass aigateway_redis_password
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis}
     volumes:
       - redis_data:/data
     ports:
@@ -70,7 +70,7 @@ services:
     networks:
       - aigateway-network
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redis}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
