@@ -1,0 +1,194 @@
+spring:
+  application:
+    name: enterprise-ai-gateway
+    version: 1.0.0
+
+  # Server Configuration
+  server:
+    port: 8080
+    servlet:
+      context-path: /
+
+  # Security & OAuth2
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://auth-provider.example.com
+          jwk-set-uri: https://auth-provider.example.com/.well-known/jwks.json
+
+  # Database Configuration (PostgreSQL)
+  datasource:
+    url: jdbc:postgresql://localhost:5432/aigateway
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: org.postgresql.Driver
+
+  # JPA/Hibernate
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQL15Dialect
+        format_sql: true
+        use_sql_comments: true
+
+  # Redis Cache Configuration
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    timeout: 2000
+    jedis:
+      pool:
+        max-active: 20
+        max-idle: 10
+        min-idle: 5
+
+  # Cache Configuration
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000  # 1 hour in milliseconds
+
+  # Jackson Configuration
+  jackson:
+    serialization:
+      indent-output: true
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+  # Logging
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        show_sql: false
+
+# AI Gateway Custom Configuration
+ai-gateway:
+  # Rate Limiting Configuration
+  ratelimit:
+    enabled: true
+    per-user-daily-limit: 1000
+    per-user-monthly-limit: 30000
+    per-org-daily-limit: 100000
+    per-org-monthly-limit: 3000000
+    cost-budget-monthly: 5000.00
+    cost-alert-threshold: 0.8  # Alert at 80% of budget
+
+  # Provider Configuration
+  providers:
+    openai:
+      enabled: true
+      api-key: ${OPENAI_API_KEY:}
+      model: gpt-4
+      base-url: https://api.openai.com/v1
+      timeout-ms: 30000
+    anthropic:
+      enabled: true
+      api-key: ${ANTHROPIC_API_KEY:}
+      model: claude-3-opus-20240229
+      base-url: https://api.anthropic.com
+      timeout-ms: 30000
+    google:
+      enabled: true
+      api-key: ${GOOGLE_API_KEY:}
+      model: gemini-pro
+      base-url: https://generativelanguage.googleapis.com
+      timeout-ms: 30000
+    local:
+      enabled: true
+      api-url: ${LOCAL_MODEL_URL:http://localhost:11434}
+      model: mistral:7b
+      timeout-ms: 60000
+
+  # Data Sanitization
+  sanitization:
+    enabled: true
+    redact-pii: true
+    redact-emails: true
+    redact-ssn: true
+    redact-credit-cards: true
+    redact-phone-numbers: true
+
+  # Audit Logging
+  audit:
+    enabled: true
+    log-full-requests: false
+    log-full-responses: false
+    retention-days: 90
+
+  # Caching
+  cache:
+    enabled: true
+    ttl-minutes: 60
+    max-entries: 10000
+
+# Management & Monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,info,env
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: when-authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    enable:
+      jvm: true
+      process: true
+      logback: true
+  info:
+    app:
+      name: Enterprise AI Gateway
+      version: 1.0.0
+      description: Secure intermediary between internal systems and external LLMs
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.aigateway: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/enterprise-ai-gateway.log
+    max-size: 10MB
+    max-history: 30
+
+---
+# Production Profile
+spring:
+  config:
+    activate:
+      on-profile: prod
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        show_sql: false
+    show-sql: false
+
+logging:
+  level:
+    root: WARN
+    com.aigateway: INFO
+    org.springframework: WARN
+
+management:
+  endpoint:
+    health:
+      show-details: when-authorized
